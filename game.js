@@ -821,7 +821,9 @@
       player.vx = 0;
       player.vy = 0;
       player.state = 'idle';
-      player.animTime += deltaSeconds;
+      if (state.mode !== 'paused') {
+        player.animTime += deltaSeconds;
+      }
       return;
     }
 
@@ -1257,6 +1259,10 @@
   }
 
   function updateGameplay(deltaSeconds) {
+    if (state.mode === 'paused') {
+      return;
+    }
+
     if (state.toastTimer > 0) {
       state.toastTimer = Math.max(0, state.toastTimer - deltaSeconds);
     }
@@ -1408,8 +1414,16 @@
     state.mode = mode;
     clearInputState();
 
-    const { overlay, overlayKicker, overlayTitle, overlayMessage, overlayStats, btnPrimary, btnSecondary } =
+    const { overlay, overlayKicker, overlayTitle, overlayMessage, overlayStats, btnPrimary, btnSecondary, btnPause } =
       state.dom;
+
+    if (btnPause) {
+      const canPause = mode === 'playing' || mode === 'paused';
+      btnPause.disabled = !canPause;
+      btnPause.textContent = mode === 'paused' ? 'RESUME' : 'PAUSE';
+      btnPause.setAttribute('aria-pressed', String(mode === 'paused'));
+      btnPause.classList.toggle('active', mode === 'paused');
+    }
 
     if (!overlay) {
       return;
@@ -1447,6 +1461,48 @@
     SoundEngine.unlock();
     loadLevel(levelIndex, preserveScore);
     setGameMode('playing');
+  }
+
+  function pauseGame() {
+    if (state.mode !== 'playing') {
+      return;
+    }
+
+    const level = getActiveLevel();
+    const stats = [
+      `Level: ${level.code}`,
+      `Score: ${state.score}`,
+      `Time Left: ${formatTime(state.timeRemaining)}`,
+      `Battery: ${Math.max(0, Math.round(state.battery))}%`
+    ];
+    if (state.totalSwitches > 0) {
+      stats.push(`Breakers: ${state.switchesActivated}/${state.totalSwitches}`);
+    }
+
+    setGameMode('paused', {
+      kicker: `PAUSED // LEVEL ${level.code} — ${level.name}`,
+      title: 'GAME PAUSED',
+      message: 'Signal tracking and power drain are suspended. Press P, Escape, or Resume to continue.',
+      stats,
+      primaryText: 'RESUME',
+      secondaryText: 'RESTART LEVEL'
+    });
+  }
+
+  function resumeGame() {
+    if (state.mode !== 'paused') {
+      return;
+    }
+    SoundEngine.unlock();
+    setGameMode('playing');
+  }
+
+  function togglePause() {
+    if (state.mode === 'playing') {
+      pauseGame();
+    } else if (state.mode === 'paused') {
+      resumeGame();
+    }
   }
 
   function restartCurrentLevel() {
@@ -2354,6 +2410,8 @@
   function handlePrimaryOverlayAction() {
     if (state.mode === 'title') {
       startLevel(0, false);
+    } else if (state.mode === 'paused') {
+      resumeGame();
     } else if (state.mode === 'levelComplete') {
       startLevel(state.levelIndex + 1, true);
     } else if (state.mode === 'gameOver') {
@@ -2363,11 +2421,40 @@
     }
   }
 
+  function handleSecondaryOverlayAction() {
+    if (state.mode === 'paused') {
+      restartCurrentLevel();
+    } else {
+      restartFullGame();
+    }
+  }
+
   function handleKeyDown(event) {
     SoundEngine.unlock();
 
     if (PREVENT_SCROLL_KEYS.has(event.key) || PREVENT_SCROLL_KEYS.has(event.code)) {
       event.preventDefault();
+    }
+
+    const keyLower = typeof event.key === 'string' ? event.key.toLowerCase() : '';
+    const isPauseKey =
+      event.key === 'Escape' ||
+      event.code === 'Escape' ||
+      event.code === 'KeyP' ||
+      keyLower === 'p';
+
+    if (isPauseKey) {
+      if (!event.repeat && (state.mode === 'playing' || state.mode === 'paused')) {
+        togglePause();
+      }
+      return;
+    }
+
+    if (state.mode === 'paused') {
+      if (!event.repeat && (event.key === 'Enter' || event.code === 'Enter')) {
+        resumeGame();
+      }
+      return;
     }
 
     if (state.mode !== 'playing') {
@@ -2387,7 +2474,6 @@
       return;
     }
 
-    const keyLower = typeof event.key === 'string' ? event.key.toLowerCase() : '';
     if (event.code === 'KeyE' || keyLower === 'e' || event.code === 'Space' || event.key === ' ') {
       tryInteract();
     } else if (event.code === 'KeyF' || keyLower === 'f') {
@@ -2413,6 +2499,9 @@
       }
       const press = (e) => {
         e.preventDefault();
+        if (state.mode !== 'playing') {
+          return;
+        }
         SoundEngine.unlock();
         state.input[dir] = true;
       };
@@ -2450,6 +2539,7 @@
       hudBatteryText: document.getElementById('hud-battery-text'),
       hudSignalFill: document.getElementById('hud-signal-fill'),
       hudSignalText: document.getElementById('hud-signal-text'),
+      btnPause: document.getElementById('btn-pause'),
       btnMute: document.getElementById('btn-mute'),
       btnRestart: document.getElementById('btn-restart'),
       overlay: document.getElementById('game-overlay'),
@@ -2465,7 +2555,14 @@
   }
 
   function bindUiControls() {
-    const { btnMute, btnRestart, btnPrimary, btnSecondary } = state.dom;
+    const { btnPause, btnMute, btnRestart, btnPrimary, btnSecondary } = state.dom;
+
+    if (btnPause) {
+      btnPause.addEventListener('click', () => {
+        togglePause();
+        btnPause.blur();
+      });
+    }
 
     if (btnMute) {
       btnMute.addEventListener('click', () => {
@@ -2495,7 +2592,7 @@
 
     if (btnSecondary) {
       btnSecondary.addEventListener('click', () => {
-        restartFullGame();
+        handleSecondaryOverlayAction();
         btnSecondary.blur();
       });
     }
@@ -2556,6 +2653,9 @@
         tutorialStep: state.tutorialStep
       }),
       startLevel,
+      pauseGame,
+      resumeGame,
+      togglePause,
       tryInteract,
       triggerPingBoost,
       restartFullGame

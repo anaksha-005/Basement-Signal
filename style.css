@@ -176,9 +176,19 @@ body {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.hud-btn:hover {
+.hud-btn:hover:not(:disabled) {
   background: #232834;
   border-color: #4f596e;
+}
+
+.hud-btn.active {
+  color: var(--accent-amber);
+  border-color: var(--accent-amber);
+}
+
+.hud-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .screen-frame {
