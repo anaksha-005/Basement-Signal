@@ -1463,10 +1463,14 @@
     setGameMode('playing');
   }
 
-  function pauseGame() {
+  function pauseGame(options = {}) {
     if (state.mode !== 'playing') {
       return;
     }
+
+    const isAutoPaused = Boolean(options && options.autoPaused);
+    state.lastTimestamp = null;
+    clearInputState();
 
     const level = getActiveLevel();
     const stats = [
@@ -1482,7 +1486,9 @@
     setGameMode('paused', {
       kicker: `PAUSED // LEVEL ${level.code} — ${level.name}`,
       title: 'GAME PAUSED',
-      message: 'Signal tracking and power drain are suspended. Press P, Escape, or Resume to continue.',
+      message: isAutoPaused
+        ? 'Game auto-paused when the browser tab became hidden. Press P, Escape, or Resume to continue.'
+        : 'Signal tracking and power drain are suspended. Press P, Escape, or Resume to continue.',
       stats,
       primaryText: 'RESUME',
       secondaryText: 'RESTART LEVEL'
@@ -1494,7 +1500,20 @@
       return;
     }
     SoundEngine.unlock();
+    state.lastTimestamp = null;
     setGameMode('playing');
+  }
+
+  function handleVisibilityChange() {
+    if (document.hidden) {
+      state.lastTimestamp = null;
+      clearInputState();
+      if (state.mode === 'playing') {
+        pauseGame({ autoPaused: true });
+      }
+    } else {
+      state.lastTimestamp = null;
+    }
   }
 
   function togglePause() {
@@ -2633,6 +2652,9 @@
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', clearInputState);
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
 
     window.BasementSignal = Object.freeze({
       WORLD,
