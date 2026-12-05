@@ -13,11 +13,89 @@
       <h1 class="game-title">BASEMENT SIGNAL</h1>
     </header>
 
+    <section class="hud-bar" aria-label="Game status">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">LEVEL</span>
+          <span class="hud-value" id="hud-level">1/2</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TIME</span>
+          <span class="hud-value" id="hud-timer">01:30</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-meters">
+        <div class="hud-item hud-meter">
+          <span class="hud-label">BATTERY</span>
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill battery-fill" id="hud-battery-fill"></div>
+          </div>
+          <span class="hud-value" id="hud-battery-text">100%</span>
+        </div>
+
+        <div class="hud-item hud-meter">
+          <span class="hud-label">SIGNAL</span>
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill signal-fill" id="hud-signal-fill"></div>
+          </div>
+          <span class="hud-value" id="hud-signal-text">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="hud-btn" id="btn-mute" aria-pressed="false">SOUND: ON</button>
+        <button type="button" class="hud-btn" id="btn-restart">RESTART</button>
+      </div>
+    </section>
+
     <section class="screen-frame" aria-label="Game screen">
       <canvas id="game-canvas" aria-label="Basement Signal game canvas">
-        The signal is waiting...
+        Your browser does not support HTML5 Canvas.
       </canvas>
+
+      <div class="game-overlay" id="game-overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+        <div class="overlay-card">
+          <p class="overlay-kicker" id="overlay-kicker">G0242 // EMERGENCY FREQUENCY</p>
+          <h2 class="overlay-title" id="overlay-title">BASEMENT SIGNAL</h2>
+          <p class="overlay-message" id="overlay-message">
+            A repeating distress transmission is echoing from somewhere beneath the floorboards.
+            Follow the signal pulses before power or time runs out.
+          </p>
+          <div class="overlay-stats" id="overlay-stats"></div>
+          <div class="overlay-buttons">
+            <button type="button" class="overlay-btn primary" id="btn-primary">START SEARCH</button>
+            <button type="button" class="overlay-btn secondary hidden" id="btn-secondary">RESTART GAME</button>
+          </div>
+        </div>
+      </div>
     </section>
+
+    <footer class="controls-bar" aria-label="Controls">
+      <span class="controls-hint">
+        <strong>MOVE:</strong> WASD / Arrow Keys &nbsp;|&nbsp;
+        <strong>INTERACT:</strong> E / Space &nbsp;|&nbsp;
+        <strong>PING BOOST:</strong> F &nbsp;|&nbsp;
+        <strong>RESTART:</strong> R
+      </span>
+
+      <div class="touch-controls" id="touch-controls" aria-label="Touch controls">
+        <div class="touch-dpad">
+          <button type="button" class="touch-btn up" data-dir="up" aria-label="Move up">&#9650;</button>
+          <button type="button" class="touch-btn left" data-dir="left" aria-label="Move left">&#9664;</button>
+          <button type="button" class="touch-btn down" data-dir="down" aria-label="Move down">&#9660;</button>
+          <button type="button" class="touch-btn right" data-dir="right" aria-label="Move right">&#9654;</button>
+        </div>
+        <div class="touch-actions">
+          <button type="button" class="touch-btn action" id="touch-interact">INTERACT (E)</button>
+          <button type="button" class="touch-btn action secondary" id="touch-ping">PING (F)</button>
+        </div>
+      </div>
+    </footer>
   </main>
 </body>
 </html>
